@@ -190,3 +190,16 @@ test("Christmas logo only from 1 to 25 December", () => {
   assert.equal(app.isXmas(new Date(2026, 11, 26)), false);
   assert.equal(app.isXmas(new Date(2027, 0, 1)), false);
 });
+
+test("movePerson reorders the list and keeps the rules on the same people", () => {
+  const people = P(["A", "B", "C", "D"], [[0, 2], [3, 1]]);
+  const before = people.map((p) => ({ n: p.name, no: p.no.map((j) => people[j].name) }));
+  assert.equal(app.movePerson(people, 0, 2), true);
+  assert.deepEqual(people.map((p) => p.name), ["B", "C", "A", "D"]);
+  for (const b of before) {
+    const p = people.find((q) => q.name === b.n);
+    assert.deepEqual(p.no.map((j) => people[j].name).sort(), b.no.sort());
+  }
+  assert.equal(app.movePerson(people, 1, 1), false);
+  assert.equal(app.movePerson(people, 0, 9), false);
+});
