@@ -2,8 +2,37 @@
 
 Secret Santa draw for one organizer. No email, no accounts.
 
-- `index.html`: the whole draw app (one file). Open it in a browser. This is the main way to use it.
-- Default names and rules are in `defaults()` in `index.html`.
+- `index.html`: the page (Mapagino header and footer). `app.js`: logic and screen. `app.css`: the look.
+- `shell/`: copy of the Mapagino demo shell (`shell/` in the repo `carrascomorigino.github.io`), plus `logotipo-navidad.png`.
+- Default names and rules are in `defaults()` in `app.js`. Secret mode and test mode start ON.
+- Tests: `node --test tests/app.test.js tests/ver.test.js`.
+
+## Publish on demos.mapagino.com
+
+Copy `index.html`, `app.js`, `app.css`, `shell/` and `ver/` to `amigo-secreto/` in the repo `carrascomorigino.github.io`.
+In the copy of `index.html`, keep the `noindex` line and the comment under the `referrer` line.
+The hub page (`index.html` there) has a card for the app under "Otras herramientas".
+
+## Phone with country code
+
+- Each phone has a country list (default Perú, +51) and a field for the local number. "Otro país" takes the full number.
+- The app saves the full number (`+51 987654321`). Old saved numbers already have a code: the app finds it in the list.
+
+## Share the setup
+
+- "Compartir configuración" makes a link `index.html#s=<token>`: names, rules, phones (optional), "Prueba" marks and the two modes.
+- It never has a draw result, PINs, links or the link-page address (a false address could steal the PINs).
+- The app reads the link as untrusted data, asks before it replaces the list, then removes it from the address bar.
+
+## Draw that cannot work
+
+- The app checks the rules with a maximum matching (each giver with one receiver).
+- If no draw is possible, it names the group of people with too few receivers, and the rules that cause it.
+- Each rule that fixes the problem alone has a "Quitar" button. In test mode it also says to mark one more person.
+
+## Christmas logo
+
+- From 1 to 25 December (both included, by the date of the device), the header shows `logotipo-navidad.png`.
 
 ## Secret mode
 
@@ -29,7 +58,7 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
 - The PIN has 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0, O, 1, I, L).
 - The app makes the PIN and link of each person once, when you tap "Sortear". It saves them in
   this browser (localStorage). "Reenviar" sends the same link and PIN.
-- Link format: `encPin()` in `index.html` and `decryptSecret()` in `ver/ver.js`.
+- Link format: `encPin()` in `app.js` and `decryptSecret()` in `ver/ver.js`.
   If you change one, change the other. `tests/ver.test.js` checks (run `node --test tests/ver.test.js`) links made by `encPin()`.
 - Limit: the PIN is in the link, so anyone who has the link opens it. Only the sender and the
   receiver see it. It does not protect against someone who reads that chat or holds the unlocked phone.
