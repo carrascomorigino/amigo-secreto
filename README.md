@@ -1,6 +1,6 @@
 # Amigo secreto
 
-Secret Santa draw for one organizer. No email, no accounts.
+Secret Santa draw for one organizer. No accounts. Email only to save the draw for wish lists (optional).
 
 - `index.html`: the page (Mapagino header and footer). `app.js`: logic and screen. `app.css`: the look.
 - `shell/`: copy of the Mapagino demo shell (`shell/` in the repo `carrascomorigino.github.io`), plus `logotipo-navidad.png`.
@@ -88,6 +88,21 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
 - After the draw, "Cambiar número" edits a number. The new link uses the new number.
   The number is also saved for the next draw.
 - "Enviar" can be tapped again ("Reenviar") to send the link again.
+
+## Wish lists (API)
+
+The API lives in the PRIVATE repo `amigo-secreto-api` (Cloudflare Worker + Upstash Redis + Resend).
+Its plan and threat model are there too. Live: `https://amigo-api.carrascomori-ginoluis.workers.dev`.
+
+- After the draw, "Guardar sorteo" sends names, phones and SHA-256 of each link token to the API.
+  Never the token, the PIN or who gives to whom. The first save gives this browser a key (localStorage `amigo-secreto-api`).
+  On a new device, the API emails a 6-digit code.
+- The `ver/` page shows "Tu lista de deseos" (3 boxes, 80 letters, no links) and, next to the friend's name,
+  the friend's wishes. The page finds them by SHA-256(drawId + name), so the server never learns the pairs.
+- "Ver quién puso su lista" shows how many wishes each person sent, not the text.
+- The API address is in `API_URL` (`app.js`, `ver/ver.js`) and in the CSP `connect-src` of `index.html` and `ver/index.html`.
+- `normName()` and `hasUrl()` in `ver/ver.js` must match the API. Its tests check this.
+- Accepted risk: other demos on `demos.mapagino.com` share localStorage with this app.
 
 ## Android APK (not maintained)
 
