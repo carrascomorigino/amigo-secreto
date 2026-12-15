@@ -23,8 +23,8 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
 - The PIN really encrypts the names (WebCrypto: PBKDF2-SHA256, 600000 rounds, then AES-GCM 256).
   Without the PIN, a guess of all PINs costs hours of a strong graphics card for each link.
   That stops a casual look, not a determined attacker. Old `#v=` links were only XOR (anyone could read them).
-- The names are padded to 128 bytes before encryption, so all links have the same length.
-  The length does not tell how long a name is. Names can have 60 letters at most.
+- Links are short (about 130 characters). The token has no padding (version 2). Links of version 1
+  (padded to 128 bytes, about 290 characters) still open. Names can have 60 letters at most.
 - The link page address must start with `https://` (`http://localhost` is allowed for tests).
 - The PIN has 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0, O, 1, I, L).
 - The app makes the PIN and link of each person once, when you tap "Sortear". It saves them in

@@ -81,6 +81,21 @@ test("PIN links made by the draw app open with the right PIN", async () => {
   });
 });
 
+// Version 2 token (no padding, short) made by encPin() of index.html, PIN K7M4QP.
+const PIN_V2 = "ApAodBpIQ1ZSI4CQiHITxhokuZE6271Lez2s4YhiBP4mE3SXkHwv2XrXWAtHdfK44IEOrQpB1yy_v5P4vc9LPWI";
+
+test("version 2 links are short and open with the right PIN", async () => {
+  assert.ok(PIN_V2.length < 100);
+  assert.equal(pinTokenOk(PIN_V2), true);
+  assert.deepEqual(await decryptSecret(PIN_V2, "K7M4QP"), {
+    ok: true,
+    secret: { giver: "José Ñandú", receiver: "María", test: false },
+  });
+  assert.deepEqual(await decryptSecret(PIN_V2, "K7M4QR"), { ok: false, error: "pin" });
+  assert.equal(pinTokenOk(PIN_V2.slice(0, 60)), false);
+  assert.equal(pinTokenOk(PIN_V2.slice(0, 20)), false);
+});
+
 test("padding: every link has the same length, short names open too", async () => {
   const lengths = new Set([PIN_LINK, PIN_TEST_LINK, PIN_SHORT, PIN_GINO, PIN_SANDRA].map((t) => t.length));
   assert.equal(lengths.size, 1);
@@ -113,7 +128,7 @@ test("a changed PIN link is refused", async () => {
     assert.deepEqual(await decryptSecret(b.toString("base64url"), "K7M4QP"), { ok: false, error: "pin" });
   }
   const version = Buffer.from(PIN_LINK, "base64url");
-  version[0] = 2; // unknown version
+  version[0] = 3; // unknown version
   assert.equal(pinTokenOk(version.toString("base64url")), false);
   assert.deepEqual(await decryptSecret(version.toString("base64url"), "K7M4QP"), {
     ok: false,
