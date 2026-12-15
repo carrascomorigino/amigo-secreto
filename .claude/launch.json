@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "amigo-secreto",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8090"],
+      "port": 8090
+    },
+    {
+      "name": "mapagino-dist",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["../mapagino/tools/serve.js"],
+      "port": 8080
+    }
+  ]
+}
