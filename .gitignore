@@ -1,7 +1,3 @@
 *.jks
-android/out/
-android/gen/
-android/assets/
-
+*.apk
 *.idsig
-
