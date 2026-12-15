@@ -3,3 +3,4 @@ android/out/
 android/gen/
 android/assets/
 
+*.idsig

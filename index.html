@@ -37,6 +37,7 @@
   .reveal .n{font-size:44px;font-weight:800;margin:14px 0 36px;overflow-wrap:anywhere}
   .reveal button{background:#fff;color:var(--ink);font-size:20px;padding:18px 40px}
   .seen{color:var(--green);font-size:14px;font-weight:600}
+  a.wa{background:#25D366;color:#fff;text-decoration:none;font-weight:700;padding:13px 18px;border-radius:12px}
   .hint{font-size:14px;color:var(--mut);margin-top:8px}
   .list button.pick{width:100%;text-align:left;display:flex;justify-content:space-between;background:#fff;color:var(--ink);border:1px solid var(--line);margin-bottom:8px;font-size:19px;padding:16px}
 </style>
@@ -106,10 +107,18 @@ function render(){
     state.people.forEach(function(p,i){
       var r=p.no.map(function(j){return state.people[j].name;}).join(', ');
       h+='<div class="person"><div class="name">'+esc(p.name)+'<span class="rules">'+(r?'No puede regalar a: '+esc(r):'Sin restricciones')+'</span></div>'
+        +(state.secret&&state.test?'<label style="display:flex;align-items:center;gap:4px;font-size:14px"><input type="checkbox" data-t="'+i+'" style="width:20px;height:20px"'+(p.t?' checked':'')+'>Prueba</label>':'')
         +'<button class="sec" data-r="'+i+'">Reglas</button><button class="x" data-d="'+i+'" aria-label="Quitar">✕</button></div>';
     });
     h+='</div>';
   }
+  h+='<div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="sec" style="width:22px;height:22px;margin-top:2px"'+(state.secret?' checked':'')+'><span><b>Modo secreto</b><br><span class="hint">Envía un link por WhatsApp a cada persona. El organizador no ve el sorteo.</span></span></label>';
+  if(state.secret){
+    h+='<input id="base" type="text" inputmode="url" style="width:100%;margin-top:10px" placeholder="Dirección de la página de links (https://...)" value="'+esc(state.base||'')+'">';
+    h+='<div class="hint">La persona abre el link en esta página. Toca "Reglas" para poner el teléfono de cada uno.</div>';
+    h+='<label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="tst" style="width:22px;height:22px;margin-top:2px"'+(state.test?' checked':'')+'><span><b>🧪 Modo prueba</b><br><span class="hint">Solo las personas marcadas con "Prueba" reciben el mensaje. Es un sorteo aparte, no el real.</span></span></label>';
+  }
+  h+='</div>';
   h+='<button class="big" id="go"'+(state.people.length<3?' disabled':'')+'>Sortear</button>';
   h+='<button class="sec" id="reset" style="width:100%;margin-top:10px">↺ Reiniciar con los participantes por defecto</button>';
   if(msg) h+='<div class="msg">'+esc(msg)+'</div>';
@@ -128,6 +137,12 @@ function render(){
   [].forEach.call(app.querySelectorAll('[data-d]'),function(b){b.onclick=function(){removePerson(+b.dataset.d);};});
   [].forEach.call(app.querySelectorAll('[data-r]'),function(b){b.onclick=function(){openRules(+b.dataset.r);};});
   document.getElementById('go').onclick=doDraw;
+  document.getElementById('sec').onchange=function(){state.secret=this.checked;save();render();};
+  var tst=document.getElementById('tst');
+  if(tst)tst.onchange=function(){state.test=this.checked;save();render();};
+  [].forEach.call(app.querySelectorAll('[data-t]'),function(c){c.onchange=function(){state.people[+c.dataset.t].t=c.checked;save();};});
+  var bs=document.getElementById('base');
+  if(bs)bs.oninput=function(){state.base=bs.value;save();};
   document.getElementById('reset').onclick=function(){
     if(!confirm('¿Volver a los participantes y reglas por defecto?'))return;
     state=defaults();msg='';showAll=false;save();render();
@@ -144,12 +159,14 @@ function openRules(i){
   var d=document.createElement('div');d.className='sheet';
   function body(){
     var h='<div class="in"><b>'+esc(p.name)+'</b> no puede regalar a:<div class="chips">';
+    var phoneBox='<div class="hint" style="margin-top:0">WhatsApp de '+esc(p.name)+' (opcional, con código de país)</div><input id="ph" type="text" inputmode="tel" style="width:100%;margin-bottom:12px" placeholder="Ej: 595981123456" value="'+esc(p.phone||'')+'">';
     state.people.forEach(function(q,j){
       if(j===i)return;
       h+='<button class="chip'+(p.no.indexOf(j)>-1?' on':'')+'" data-j="'+j+'">'+esc(q.name)+'</button>';
     });
-    h+='</div><button class="big" style="background:var(--ink)" id="ok">Listo</button></div>';
+    h+='</div>'+phoneBox+'<button class="big" style="background:var(--ink)" id="ok">Listo</button></div>';
     d.innerHTML=h;
+    d.querySelector('#ph').oninput=function(){p.phone=this.value;};
     [].forEach.call(d.querySelectorAll('[data-j]'),function(b){b.onclick=function(){
       var j=+b.dataset.j,k=p.no.indexOf(j);
       if(k>-1)p.no.splice(k,1);else p.no.push(j);
@@ -160,11 +177,39 @@ function openRules(i){
   body();document.body.appendChild(d);
 }
 function doDraw(){
-  var res=draw(state.people);
-  if(!res){msg='No se puede sortear con esas reglas. Quita alguna regla e intenta otra vez.';render();return;}
-  state.result=res;state.seen=[];state.view='draw';showAll=false;msg='';save();render();
+  var test=!!(state.secret&&state.test),idx=[];
+  state.people.forEach(function(p,i){if(!test||p.t)idx.push(i);});
+  if(test&&idx.length<2){msg='Modo prueba: marca al menos 2 personas con "Prueba".';state.view='setup';render();return;}
+  var sub=idx.map(function(i){var p=state.people[i];return {name:p.name,phone:p.phone,no:p.no.map(function(j){return idx.indexOf(j);}).filter(function(j){return j>-1;})};});
+  var res=draw(sub);
+  if(!res){msg='No se puede sortear con esas reglas. Quita alguna regla e intenta otra vez.';state.view='setup';render();return;}
+  state.drawPeople=sub;state.testRun=test;
+  state.result=res;state.seen=[];state.sent=[];state.view='draw';showAll=false;msg='';save();render();
+}
+function renderSecret(){
+  var ok=!!linkBase(),sent=state.sent||[];
+  var dp=state.drawPeople||state.people;
+  var h='<h1>'+(state.testRun?'🧪 Prueba':'🔒 Sorteo secreto')+'</h1><p class="sub">Toca "Enviar" en cada nombre. Se abre WhatsApp con el link. Tú no ves a quién le toca.</p>';
+  if(state.testRun)h+='<div class="card" style="background:#fff3cd;border-color:#f0d98a">🧪 <b>Modo prueba.</b> Solo las personas marcadas reciben el mensaje. Este no es el sorteo real.</div>';
+  if(!ok)h+='<div class="msg">Falta la dirección de la página de links. Vuelve atrás y escríbela en "Modo secreto".</div>';
+  h+='<div class="list">';
+  dp.forEach(function(p,i){
+    var s=sent.indexOf(i)>-1;
+    h+='<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere">'+esc(p.name)+(p.phone?'<span class="rules" style="display:block;font-size:13px;color:var(--mut);font-weight:400">📱 '+esc(p.phone)+'</span>':'<span class="rules" style="display:block;font-size:13px;color:var(--mut);font-weight:400">Sin teléfono: eliges el chat</span>')+(s?'<span class="seen">✓ enviado</span>':'')+'</div>'
+      +(ok?'<a class="wa" href="'+esc(waUrl(i))+'" target="_blank" rel="noopener" data-s="'+i+'">Enviar</a>':'')+'</div>';
+  });
+  h+='</div>';
+  h+='<div class="row" style="margin-top:12px"><button class="sec" id="back" style="flex:1">Volver atrás</button><button class="sec" id="again" style="flex:1">Sortear de nuevo</button></div>';
+  app.innerHTML=h;
+  [].forEach.call(app.querySelectorAll('[data-s]'),function(a){a.onclick=function(){
+    var i=+a.dataset.s;if(!state.sent)state.sent=[];if(state.sent.indexOf(i)===-1)state.sent.push(i);save();
+    setTimeout(render,500);
+  };});
+  document.getElementById('back').onclick=function(){if(confirm('Se pierde el sorteo actual. ¿Seguir?')){state.view='setup';state.result=null;save();render();}};
+  document.getElementById('again').onclick=function(){if(confirm('Se pierde el sorteo actual. ¿Sortear de nuevo?'))doDraw();};
 }
 function renderDraw(){
+  if(state.secret)return renderSecret();
   var h='<h1>🎁 Sorteo listo</h1><p class="sub">Pasa el celular. Cada persona toca su nombre, mira, y toca "Ocultar".</p><div class="list">';
   state.people.forEach(function(p,i){
     var s=state.seen.indexOf(i)>-1;
@@ -199,7 +244,48 @@ function show(i){
     };
   };
 }
-load();render();
+/* ---------- Link secreto ---------- */
+function b64u(a){var s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unb64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),a=[];for(var i=0;i<s.length;i++)a.push(s.charCodeAt(i));return a;}
+function enc(g,r,t){
+  var u=new TextEncoder().encode(g+'\n'+r+(t?'\n1':'')),k=1+Math.floor(Math.random()*254),o=[k];
+  for(var i=0;i<u.length;i++)o.push(u[i]^((k+i*7)&255));
+  return b64u(o);
+}
+function dec(t){
+  try{
+    var a=unb64u(t),k=a[0],u=new Uint8Array(a.length-1);
+    for(var i=0;i<u.length;i++)u[i]=a[i+1]^((k+i*7)&255);
+    var s=new TextDecoder().decode(u).split('\n');
+    return (s.length===2||(s.length===3&&s[2]==='1'))&&s[0]&&s[1]?{g:s[0],r:s[1],t:s.length===3}:null;
+  }catch(e){return null;}
+}
+function linkBase(){
+  var b=(state.base||'').trim();
+  if(b)return b.split('#')[0];
+  return location.protocol.indexOf('http')===0?location.href.split('#')[0]:'';
+}
+function waUrl(i){
+  var dp=state.drawPeople,p=dp[i],digits=(p.phone||'').replace(/\D/g,'');
+  var link=linkBase()+'#v='+enc(p.name,dp[state.result[i]].name,state.testRun);
+  var text=(state.testRun?'🧪 PRUEBA del amigo secreto (no es el sorteo real)':'🎁 Amigo secreto')+'\nHola '+p.name+', abre este link para ver a quién le regalas:\n'+link;
+  return 'https://wa.me/'+digits+'?text='+encodeURIComponent(text);
+}
+function viewer(v){
+  function screen(cls,l,n,btn,fn){
+    app.innerHTML='<div class="reveal '+cls+'"><div class="l">'+l+'</div><div class="n">'+n+'</div><button id="b">'+btn+'</button></div>';
+    document.getElementById('b').onclick=fn;
+  }
+  function s1(){screen('hid',(v.t?'🧪 PRUEBA · ':'')+'Hola, <b>'+esc(v.g)+'</b>','Tu amigo secreto te espera','Ver mi amigo secreto',s2);}
+  function s2(){screen('',(v.t?'🧪 PRUEBA · ':'')+'<b>'+esc(v.g)+'</b>, le regalas a:',esc(v.r),'Ocultar',s3);}
+  function s3(){screen('hid','Listo','Ya puedes cerrar esta página','Ver otra vez',s2);}
+  s1();
+}
+/* ---------- fin link secreto ---------- */
+var hv=(location.hash||'').match(/^#v=([A-Za-z0-9_-]+)$/);
+var hvData=hv?dec(hv[1]):null;
+if(hvData){document.title='Amigo secreto';viewer(hvData);}
+else{load();render();}
 </script>
 </body>
 </html>
