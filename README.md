@@ -7,12 +7,13 @@ Secret Santa draw for one organizer. No email, no accounts.
 
 ## Secret mode
 
-The organizer does not see the result. The app sends each person 2 WhatsApp messages:
-first a link, then a PIN.
+The organizer does not see the result. The app sends each person 1 WhatsApp message with a link.
+The PIN is inside the link: `#p=<token>&k=<PIN>`.
 
 - The link opens the Mapagino page `https://mapagino.com/amigo-secreto#p=...`.
   Its source is in the `mapagino` repo: `amigo-secreto.html`, `amigo_secreto.js`, `amigo_secreto_style.css`.
-- The page asks for the PIN. Only the right PIN opens the names. A wrong PIN shows a message.
+- The page reads the PIN from the link and opens the names by itself. If the PIN is wrong or
+  missing (old links), the page asks for it.
 - The names are after `#`, so the server never gets them. The page has no links, no analytics,
   `noindex`, and `robots.txt` disallows it.
 
@@ -27,13 +28,10 @@ first a link, then a PIN.
 - The PIN has 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0, O, 1, I, L).
 - The app makes the PIN and link of each person once, when you tap "Sortear". It saves them in
   this browser (localStorage). "Reenviar" sends the same link and PIN.
-- "2. Enviar PIN" shows only after "1. Enviar link". wa.me can fill one message, so the PIN is a
-  second tap.
 - Link format: `encPin()` in `index.html` and `decryptSecret()` in `mapagino/amigo_secreto.js`.
   If you change one, change the other. `mapagino/tests/amigo_secreto.test.js` checks links made by `encPin()`.
-- Limit: the PIN goes to the same WhatsApp chat as the link, and both pass through WhatsApp.
-  It protects the link when it is forwarded, copied or seen in a preview. It does not protect
-  against someone who reads the whole chat or holds the unlocked phone.
+- Limit: the PIN is in the link, so anyone who has the link opens it. Only the sender and the
+  receiver see it. It does not protect against someone who reads that chat or holds the unlocked phone.
   The organizer can also read the PINs in this browser: do not open the saved draw.
 - WebCrypto needs a secure page: `https://`, `localhost` or a local file. On other pages
   "Sortear" stays blocked in secret mode and a red message says why.
