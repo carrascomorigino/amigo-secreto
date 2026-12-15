@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amigo secreto</title>
+<meta name="claude:search" content="Sorteo de amigo secreto para el celular. Una sola persona escribe los nombres, marca quién no puede regalar a quién y sortea. Luego muestra un nombre a la vez con un botón para ocultar, así nadie ve los demás. Sin correos, sin cuentas. Parecido a Secret Santa o Drawnames.">
+<style>
+  :root{--bg:#f6f1ea;--card:#fff;--ink:#241f1a;--mut:#7a6f64;--red:#c0392b;--green:#2e7d5b;--line:#e4dccf}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto;font-size:17px}
+  h1{font-size:26px;margin:8px 0 4px}
+  p.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .row{display:flex;gap:8px}
+  input[type=text]{flex:1;min-width:0;font-size:18px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  button{font:inherit;border:0;border-radius:12px;padding:13px 16px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+  button.sec{background:#efe7da;color:var(--ink)}
+  button.big{width:100%;padding:17px;font-size:19px;background:var(--red)}
+  button:disabled{opacity:.4}
+  .person{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .person:first-child{border-top:0}
+  .person .name{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere}
+  .person .rules{font-size:13px;color:var(--mut);font-weight:400;display:block}
+  .person button{padding:9px 12px;font-size:14px}
+  .x{background:transparent!important;color:var(--mut)!important;padding:9px 10px!important;font-size:20px!important}
+  .msg{color:var(--red);font-size:15px;margin:10px 0 0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .chip{padding:11px 15px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:600}
+  .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
+  .sheet .in{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px max(20px,env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+  .reveal{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--green);color:#fff}
+  .reveal.hid{background:var(--ink)}
+  .reveal .l{font-size:18px;opacity:.85}
+  .reveal .n{font-size:44px;font-weight:800;margin:14px 0 36px;overflow-wrap:anywhere}
+  .reveal button{background:#fff;color:var(--ink);font-size:20px;padding:18px 40px}
+  .seen{color:var(--green);font-size:14px;font-weight:600}
+  .hint{font-size:14px;color:var(--mut);margin-top:8px}
+  .list button.pick{width:100%;text-align:left;display:flex;justify-content:space-between;background:#fff;color:var(--ink);border:1px solid var(--line);margin-bottom:8px;font-size:19px;padding:16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- Sorteo (lógica) ---------- */
+// people: [{name, no:[indices que NO puede regalar]}]
+// Devuelve array 'res' donde res[i] = índice de a quién regala i, o null si es imposible.
+function draw(people){
+  var n=people.length;
+  var allowed=people.map(function(p,i){
+    var out=[];
+    for(var j=0;j<n;j++){ if(j!==i && p.no.indexOf(j)===-1) out.push(j); }
+    return out;
+  });
+  for(var i=0;i<n;i++) if(allowed[i].length===0) return null;
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  var res=new Array(n).fill(-1), used=new Array(n).fill(false), steps=0;
+  function solve(){
+    if(++steps>200000) return false;
+    // elegir quien tiene menos opciones libres
+    var best=-1,bestOpts=null;
+    for(var i=0;i<n;i++){
+      if(res[i]!==-1) continue;
+      var opts=allowed[i].filter(function(j){return !used[j];});
+      if(opts.length===0) return false;
+      if(best===-1||opts.length<bestOpts.length){best=i;bestOpts=opts;}
+    }
+    if(best===-1) return true;
+    var order=shuffle(bestOpts);
+    for(var k=0;k<order.length;k++){
+      res[best]=order[k];used[order[k]]=true;
+      if(solve()) return true;
+      res[best]=-1;used[order[k]]=false;
+    }
+    return false;
+  }
+  return solve()?res:null;
+}
+/* ---------- fin lógica ---------- */
+
+var KEY='amigo-secreto-v1';
+function defaults(){
+  // Sandra0 Pocho1 Guido2 Javicho3 Ritva4 Silvana5 Renato6 Gino7
+  var names=['Sandra','Pocho','Guido','Javicho','Ritva','Silvana','Renato','Gino'];
+  var people=names.map(function(n){return {name:n,no:[]};});
+  [[0,6],[1,4],[2,7]].forEach(function(p){people[p[0]].no.push(p[1]);people[p[1]].no.push(p[0]);});
+  return {people:people,result:null,seen:[],view:'setup'};
+}
+var state=defaults();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.people)state=s;}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var app=document.getElementById('app');
+var msg='';var showAll=false;
+
+function render(){
+  if(state.view==='draw') return renderDraw();
+  var h='<h1>🎁 Amigo secreto</h1><p class="sub">Escribe los nombres. Marca quién no puede regalar a quién. Luego sortea.</p>';
+  h+='<div class="card"><div class="row"><input id="nm" type="text" placeholder="Nombre" autocomplete="off" enterkeyhint="done"><button id="add">Agregar</button></div>';
+  h+='<div class="hint">Puedes pegar varios nombres separados por coma.</div></div>';
+  if(state.people.length){
+    h+='<div class="card">';
+    state.people.forEach(function(p,i){
+      var r=p.no.map(function(j){return state.people[j].name;}).join(', ');
+      h+='<div class="person"><div class="name">'+esc(p.name)+'<span class="rules">'+(r?'No puede regalar a: '+esc(r):'Sin restricciones')+'</span></div>'
+        +'<button class="sec" data-r="'+i+'">Reglas</button><button class="x" data-d="'+i+'" aria-label="Quitar">✕</button></div>';
+    });
+    h+='</div>';
+  }
+  h+='<button class="big" id="go"'+(state.people.length<3?' disabled':'')+'>Sortear</button>';
+  h+='<button class="sec" id="reset" style="width:100%;margin-top:10px">↺ Reiniciar con los participantes por defecto</button>';
+  if(msg) h+='<div class="msg">'+esc(msg)+'</div>';
+  if(state.people.length<3) h+='<div class="hint">Agrega al menos 3 personas.</div>';
+  app.innerHTML=h;
+  var nm=document.getElementById('nm');
+  function add(){
+    var parts=nm.value.split(',').map(function(s){return s.trim();}).filter(Boolean);
+    parts.forEach(function(s){
+      if(!state.people.some(function(p){return p.name.toLowerCase()===s.toLowerCase();})) state.people.push({name:s,no:[]});
+    });
+    msg='';save();render();var e=document.getElementById('nm');if(e)e.focus();
+  }
+  document.getElementById('add').onclick=add;
+  nm.onkeydown=function(e){if(e.key==='Enter')add();};
+  [].forEach.call(app.querySelectorAll('[data-d]'),function(b){b.onclick=function(){removePerson(+b.dataset.d);};});
+  [].forEach.call(app.querySelectorAll('[data-r]'),function(b){b.onclick=function(){openRules(+b.dataset.r);};});
+  document.getElementById('go').onclick=doDraw;
+  document.getElementById('reset').onclick=function(){
+    if(!confirm('¿Volver a los participantes y reglas por defecto?'))return;
+    state=defaults();msg='';showAll=false;save();render();
+  };
+}
+function removePerson(i){
+  if(!confirm('¿Quitar a '+state.people[i].name+'?'))return;
+  state.people.splice(i,1);
+  state.people.forEach(function(p){p.no=p.no.filter(function(j){return j!==i;}).map(function(j){return j>i?j-1:j;});});
+  save();render();
+}
+function openRules(i){
+  var p=state.people[i];
+  var d=document.createElement('div');d.className='sheet';
+  function body(){
+    var h='<div class="in"><b>'+esc(p.name)+'</b> no puede regalar a:<div class="chips">';
+    state.people.forEach(function(q,j){
+      if(j===i)return;
+      h+='<button class="chip'+(p.no.indexOf(j)>-1?' on':'')+'" data-j="'+j+'">'+esc(q.name)+'</button>';
+    });
+    h+='</div><button class="big" style="background:var(--ink)" id="ok">Listo</button></div>';
+    d.innerHTML=h;
+    [].forEach.call(d.querySelectorAll('[data-j]'),function(b){b.onclick=function(){
+      var j=+b.dataset.j,k=p.no.indexOf(j);
+      if(k>-1)p.no.splice(k,1);else p.no.push(j);
+      body();
+    };});
+    d.querySelector('#ok').onclick=function(){document.body.removeChild(d);save();render();};
+  }
+  body();document.body.appendChild(d);
+}
+function doDraw(){
+  var res=draw(state.people);
+  if(!res){msg='No se puede sortear con esas reglas. Quita alguna regla e intenta otra vez.';render();return;}
+  state.result=res;state.seen=[];state.view='draw';showAll=false;msg='';save();render();
+}
+function renderDraw(){
+  var h='<h1>🎁 Sorteo listo</h1><p class="sub">Pasa el celular. Cada persona toca su nombre, mira, y toca "Ocultar".</p><div class="list">';
+  state.people.forEach(function(p,i){
+    var s=state.seen.indexOf(i)>-1;
+    h+='<button class="pick" data-i="'+i+'"><span>'+esc(p.name)+'</span><span class="seen">'+(s?'✓ ya vio':'')+'</span></button>';
+  });
+  h+='</div>';
+  h+='<button class="sec" id="org" style="width:100%;margin-top:4px">'+(showAll?'🙈 Ocultar sorteo completo':'👁 Ver sorteo completo (organizador)')+'</button>';
+  if(showAll){
+    h+='<div class="card" style="margin-top:10px">';
+    state.people.forEach(function(p,i){
+      h+='<div class="person"><div class="name">'+esc(p.name)+' → '+esc(state.people[state.result[i]].name)+'</div></div>';
+    });
+    h+='</div>';
+  }
+  h+='<div class="row" style="margin-top:12px"><button class="sec" id="back" style="flex:1">Volver a las reglas</button><button class="sec" id="again" style="flex:1">Sortear de nuevo</button></div>';
+  app.innerHTML=h;
+  [].forEach.call(app.querySelectorAll('[data-i]'),function(b){b.onclick=function(){show(+b.dataset.i);};});
+  document.getElementById('org').onclick=function(){showAll=!showAll;render();};
+  document.getElementById('back').onclick=function(){if(confirm('Se pierde el sorteo actual. ¿Seguir?')){state.view='setup';state.result=null;save();render();}};
+  document.getElementById('again').onclick=function(){if(confirm('Se pierde el sorteo actual. ¿Sortear de nuevo?'))doDraw();};
+}
+function show(i){
+  var d=document.createElement('div');d.className='reveal hid';
+  d.innerHTML='<div class="l">¿Eres <b>'+esc(state.people[i].name)+'</b>?</div><div class="n">Toca para ver</div><button id="see">Ver</button>';
+  document.body.appendChild(d);
+  d.querySelector('#see').onclick=function(){
+    d.className='reveal';
+    d.innerHTML='<div class="l">'+esc(state.people[i].name)+', le regalas a:</div><div class="n">'+esc(state.people[state.result[i]].name)+'</div><button id="hide">Ocultar</button>';
+    d.querySelector('#hide').onclick=function(){
+      if(state.seen.indexOf(i)===-1)state.seen.push(i);
+      document.body.removeChild(d);save();render();
+    };
+  };
+}
+load();render();
+</script>
+</body>
+</html>
