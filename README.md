@@ -10,8 +10,9 @@ Secret Santa draw for one organizer. No email, no accounts.
 The organizer does not see the result. The app sends each person 1 WhatsApp message with a link.
 The PIN is inside the link: `#p=<token>&k=<PIN>`.
 
-- The link opens the Mapagino page `https://mapagino.com/amigo-secreto#p=...`.
-  Its source is in the `mapagino` repo: `amigo-secreto.html`, `amigo_secreto.js`, `amigo_secreto_style.css`.
+- The link opens the page in this repo: `ver/` (`index.html`, `ver.js`, `ver.css`, `tokens.css`, `fonts/`).
+  It is served at `https://demos.mapagino.com/amigo-secreto/ver/#p=<token>&k=<PIN>`.
+  `demos.mapagino.com` is GitHub Pages from the repo `carrascomorigino.github.io`: copy `ver/` to its `amigo-secreto/ver/`.
 - The page reads the PIN from the link and opens the names by itself. If the PIN is wrong or
   missing (old links), the page asks for it.
 - The names are after `#`, so the server never gets them. The page has no links, no analytics,
@@ -28,8 +29,8 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
 - The PIN has 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0, O, 1, I, L).
 - The app makes the PIN and link of each person once, when you tap "Sortear". It saves them in
   this browser (localStorage). "Reenviar" sends the same link and PIN.
-- Link format: `encPin()` in `index.html` and `decryptSecret()` in `mapagino/amigo_secreto.js`.
-  If you change one, change the other. `mapagino/tests/amigo_secreto.test.js` checks links made by `encPin()`.
+- Link format: `encPin()` in `index.html` and `decryptSecret()` in `ver/ver.js`.
+  If you change one, change the other. `tests/ver.test.js` checks (run `node --test tests/ver.test.js`) links made by `encPin()`.
 - Limit: the PIN is in the link, so anyone who has the link opens it. Only the sender and the
   receiver see it. It does not protect against someone who reads that chat or holds the unlocked phone.
   The organizer can also read the PINs in this browser: do not open the saved draw.
@@ -38,15 +39,16 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
 
 ### Old links
 
-- Links already sent use `#v=`. The Mapagino page still opens them, without a PIN.
+- Links already sent use `#v=`. The `ver/` page still opens them, without a PIN.
+- Links on `https://mapagino.com/amigo-secreto` no longer open: that page left the Mapagino site.
 - The app no longer makes `#v=` links. For a draw saved before this change, the app makes PIN links
   for the same result, so nobody gets two different names.
-- An old link that opens `index.html#v=...` or `#p=...` goes to the Mapagino page.
+- An old link that opens `index.html#v=...` or `#p=...` goes to the `ver/` page.
 
 ### Test it locally
 
-- The "Dirección de la página de links" field defaults to the Mapagino page. Change it only to test,
-  for example `http://localhost:8080/amigo-secreto` with the Mapagino preview (`npm run preview` there).
+- The "Dirección de la página de links" field defaults to `https://demos.mapagino.com/amigo-secreto/ver/`. Change it only to test,
+  for example `http://localhost:8090/ver/` when you serve this folder.
 - Serve this folder on localhost (for example `python -m http.server 8090`), so WebCrypto works.
 
 ### Phone rule
@@ -61,7 +63,7 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
 ## Android APK (not maintained)
 
 The web app replaces the APK. `amigo-secreto.apk`, `android/` and `build.ps1` are old and
-do not have the phone rule or the Mapagino link page.
+do not have the phone rule or the `ver/` link page.
 
 The signing key (`ks.jks`) is not in this repo. `build.ps1` makes a new one if none exists.
 Apps signed with a different key cannot update over an older install.

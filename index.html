@@ -97,12 +97,12 @@ var state=defaults();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.people)state=s;}catch(e){}
   // Las direcciones viejas de artifacts de Claude son privadas: usar la página de Mapagino.
-  if(state.base&&/claude\.(ai|site)/i.test(state.base)){state.base=null;save();}}
+  if(state.base&&/claude\.(ai|site)|^https:\/\/(www\.)?mapagino\.com\/amigo-secreto/i.test(state.base)){state.base=null;save();}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var app=document.getElementById('app');
 var msg='';var showAll=false;
 // Página de links (proyecto Mapagino). Los nombres van después de "#", así el servidor no los recibe.
-var DEFAULT_BASE='https://mapagino.com/amigo-secreto';
+var DEFAULT_BASE='https://demos.mapagino.com/amigo-secreto/ver/';
 // Teléfono válido: 8 a 15 dígitos (con código de país). Se ignoran +, espacios, guiones y paréntesis.
 function phoneDigits(s){return String(s||'').replace(/\D/g,'');}
 function phoneOk(s){var d=phoneDigits(s);return /^[\d\s()+.-]*$/.test(String(s||''))&&d.length>=8&&d.length<=15&&d[0]!=='0';}
@@ -222,7 +222,7 @@ function renderSecret(){
   var ready=!!(state.links&&state.links.length===dp.length);
   var h='<h1>'+(state.testRun?'🧪 Prueba':'🔒 Sorteo secreto')+'</h1><p class="sub">Cada persona recibe 1 mensaje por WhatsApp con su link. El link ya trae el PIN y se abre solo. Tú no ves a quién le toca.</p>';
   if(state.testRun)h+='<div class="card" style="background:#fff3cd;border-color:#f0d98a">🧪 <b>Modo prueba.</b> Solo las personas marcadas reciben el mensaje. Este no es el sorteo real.</div>';
-  if(!ok)h+='<div class="msg" role="alert">La dirección de la página de links no es válida (debe empezar con https://). Vuelve atrás y corrígela en "Modo secreto", o bórrala para usar la de Mapagino.</div>';
+  if(!ok)h+='<div class="msg" role="alert">La dirección de la página de links no es válida (debe empezar con https://). Vuelve atrás y corrígela en "Modo secreto", o bórrala para usar la de demos.mapagino.com.</div>';
   // Un sorteo guardado sin links (versión anterior, o se cerró la app mientras los preparaba):
   // se hacen los links con el MISMO sorteo, así nadie recibe dos resultados distintos.
   if(!ready&&!linking&&!linkErr&&state.result&&state.drawPeople)makeLinks();
@@ -314,8 +314,8 @@ function show(i){
   };
 }
 /* ---------- Link secreto con PIN ---------- */
-// El link se abre en la página de Mapagino (amigo-secreto.html + amigo_secreto.js en el repo mapagino).
-// Formato (debe ser igual a decryptSecret() allí; si cambias uno, cambia el otro):
+// El link se abre en la página ver/ de este mismo repo (ver/index.html + ver/ver.js), publicada en demos.mapagino.com.
+// Formato (debe ser igual a decryptSecret() en ver/ver.js; si cambias uno, cambia el otro):
 //   '#p=' + base64url([versión 1][salt 16 bytes][iv 12 bytes][AES-GCM(texto) + tag 16 bytes]) + '&k=' + PIN
 //   (el PIN va dentro del mismo link: la página lo lee y abre sola; links viejos sin '&k=' piden el PIN)
 //   clave = PBKDF2-SHA256(PIN, salt, 600000 vueltas) -> AES-GCM 256; additionalData = [versión]
@@ -324,7 +324,7 @@ function show(i){
 // El PIN va dentro del link, así que quien tiene el link abre el secreto. Solo lo ven la
 // persona que envía y la que recibe. No protege contra quien lee ese chat, ni contra quien
 // usa este navegador: aquí se guardan el sorteo, los links y los PIN.
-// Los links viejos '#v=' (XOR, sin PIN) los sigue abriendo la página; esta app ya no los hace.
+// Los links viejos '#v=' (XOR, sin PIN) los sigue abriendo la página ver/; esta app ya no los hace.
 var PIN_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PIN_LEN=6,LINK_VER=1,LINK_ROUNDS=600000;
 function cryptoOk(){return !!(window.isSecureContext&&window.crypto&&crypto.subtle&&crypto.getRandomValues&&window.TextEncoder);}
 function b64u(a){var s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
@@ -369,7 +369,7 @@ function makeLinks(){
 }
 function linkBase(){
   var b=(state.base==null?DEFAULT_BASE:state.base).trim().split('#')[0];
-  if(!b)return DEFAULT_BASE; // campo vacío = página de Mapagino
+  if(!b)return DEFAULT_BASE; // campo vacío = página ver/ de demos.mapagino.com
   // Solo https (un http falso podría robar el PIN). http solo en esta computadora, para probar.
   return /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)[^\s]*$/i.test(b)?b:'';
 }
@@ -380,7 +380,7 @@ function waUrl(i){
   return waTo(p,(state.testRun?'🧪 PRUEBA del amigo secreto (no es el sorteo real)':'🎁 Amigo secreto')+'\nHola '+p.name+', abre este link para ver a quién le regalas:\n'+link);
 }
 /* ---------- fin link secreto ---------- */
-// Un link que apunta a esta app se abre en la página de Mapagino.
+// Un link que apunta a esta app se abre en la página ver/.
 if(/^#[vp]=[A-Za-z0-9_&=-]+$/.test(location.hash||''))location.replace(DEFAULT_BASE+location.hash);
 else{load();render();}
 </script>
