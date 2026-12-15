@@ -217,10 +217,10 @@ function doDraw(){
   render();
 }
 function renderSecret(){
-  var ok=!!linkBase(),sent=state.sent||[],sentPin=state.sentPin||[];
+  var ok=!!linkBase(),sent=state.sent||[];
   var dp=state.drawPeople||state.people;
   var ready=!!(state.links&&state.links.length===dp.length);
-  var h='<h1>'+(state.testRun?'🧪 Prueba':'🔒 Sorteo secreto')+'</h1><p class="sub">Cada persona recibe 2 mensajes por WhatsApp: primero el link, luego el PIN. Tú no ves a quién le toca.</p>';
+  var h='<h1>'+(state.testRun?'🧪 Prueba':'🔒 Sorteo secreto')+'</h1><p class="sub">Cada persona recibe 1 mensaje por WhatsApp con su link. El link ya trae el PIN y se abre solo. Tú no ves a quién le toca.</p>';
   if(state.testRun)h+='<div class="card" style="background:#fff3cd;border-color:#f0d98a">🧪 <b>Modo prueba.</b> Solo las personas marcadas reciben el mensaje. Este no es el sorteo real.</div>';
   if(!ok)h+='<div class="msg" role="alert">La dirección de la página de links no es válida (debe empezar con https://). Vuelve atrás y corrígela en "Modo secreto", o bórrala para usar la de Mapagino.</div>';
   // Un sorteo guardado sin links (versión anterior, o se cerró la app mientras los preparaba):
@@ -230,26 +230,23 @@ function renderSecret(){
   else if(!ready)h+='<div class="msg" role="alert">'+esc(linkErr||'No hay links. Toca "Sortear de nuevo".')+'</div>';
   h+='<div class="list">';
   dp.forEach(function(p,i){
-    var s=sent.indexOf(i)>-1,sp=sentPin.indexOf(i)>-1,pok=phoneOk(p.phone),can=ok&&pok&&ready;
+    var s=sent.indexOf(i)>-1,pok=phoneOk(p.phone),can=ok&&pok&&ready;
     h+='<div class="card"><div style="font-weight:600;overflow-wrap:anywhere">'+esc(p.name)
       +(pok?'<span class="rules" style="display:block;font-size:13px;color:var(--mut);font-weight:400">📱 '+esc(p.phone)+'</span>':'<span class="rules" style="display:block;font-size:13px;color:var(--red);font-weight:400">Falta un número válido</span>')
-      +(s||sp?'<span class="seen">'+(s?'✓ link enviado':'')+(s&&sp?' · ':'')+(sp?'✓ PIN enviado':'')+'</span>':'')+'</div>'
-      +(can?'<div class="sends"><a class="wa" href="'+esc(waUrl(i))+'" target="_blank" rel="noopener" data-s="'+i+'">'+(s?'1. Reenviar link':'1. Enviar link')+'</a>'
-        +(s?'<a class="wa" href="'+esc(pinUrl(i))+'" target="_blank" rel="noopener" data-k="'+i+'">'+(sp?'2. Reenviar PIN':'2. Enviar PIN')+'</a>'
-          :'<span class="wait">2. PIN: primero envía el link</span>')+'</div>':'')
+      +(s?'<span class="seen">✓ link enviado</span>':'')+'</div>'
+      +(can?'<div class="sends"><a class="wa" href="'+esc(waUrl(i))+'" target="_blank" rel="noopener" data-s="'+i+'">'+(s?'Reenviar link':'Enviar link')+'</a></div>':'')
       +'<button class="sec" data-e="'+i+'" style="margin-top:8px;min-height:48px;padding:12px 14px;font-size:15px">✎ Cambiar número</button></div>';
   });
   h+='</div>';
-  h+='<div class="hint">Envía primero el link y luego el PIN. ¿Número equivocado? Toca "Cambiar número" y reenvía los dos. El link y el PIN siguen iguales.</div>';
+  h+='<div class="hint">¿Número equivocado? Toca "Cambiar número" y reenvía el link. El link sigue igual.</div>';
   h+='<div class="row" style="margin-top:12px"><button class="sec" id="back" style="flex:1">Volver atrás</button><button class="sec" id="again" style="flex:1">Sortear de nuevo</button></div>';
   app.innerHTML=h;
   // Después de volver de WhatsApp, el foco queda en el siguiente paso de la misma persona.
   function mark(list,i){
     if(!state[list])state[list]=[];if(state[list].indexOf(i)===-1)state[list].push(i);save();
-    setTimeout(function(){render();var f=app.querySelector(list==='sent'?'[data-k="'+i+'"]':'[data-e="'+i+'"]')||app.querySelector('[data-s="'+i+'"]');if(f)f.focus();},500);
+    setTimeout(function(){render();var f=app.querySelector('[data-e="'+i+'"]')||app.querySelector('[data-s="'+i+'"]');if(f)f.focus();},500);
   }
   [].forEach.call(app.querySelectorAll('[data-s]'),function(a){a.onclick=function(){mark('sent',+a.dataset.s);};});
-  [].forEach.call(app.querySelectorAll('[data-k]'),function(a){a.onclick=function(){mark('sentPin',+a.dataset.k);};});
   [].forEach.call(app.querySelectorAll('[data-e]'),function(b){b.onclick=function(){editPhone(+b.dataset.e);};});
   document.getElementById('back').onclick=function(){if(confirm('Se pierde el sorteo actual. ¿Seguir?')){linkRun++;linking=false;state.view='setup';state.result=null;state.links=null;save();render();}};
   document.getElementById('again').onclick=function(){if(confirm('Se pierde el sorteo actual. ¿Sortear de nuevo?'))doDraw();};
@@ -319,14 +316,14 @@ function show(i){
 /* ---------- Link secreto con PIN ---------- */
 // El link se abre en la página de Mapagino (amigo-secreto.html + amigo_secreto.js en el repo mapagino).
 // Formato (debe ser igual a decryptSecret() allí; si cambias uno, cambia el otro):
-//   '#p=' + base64url([versión 1][salt 16 bytes][iv 12 bytes][AES-GCM(texto) + tag 16 bytes])
+//   '#p=' + base64url([versión 1][salt 16 bytes][iv 12 bytes][AES-GCM(texto) + tag 16 bytes]) + '&k=' + PIN
+//   (el PIN va dentro del mismo link: la página lo lee y abre sola; links viejos sin '&k=' piden el PIN)
 //   clave = PBKDF2-SHA256(PIN, salt, 600000 vueltas) -> AES-GCM 256; additionalData = [versión]
 //   texto = "da\nrecibe" o "da\nrecibe\n1" (1 = sorteo de prueba), relleno con bytes 0
 //   hasta un múltiplo de 128 bytes: así el largo del link no dice el largo del nombre.
-// Sin el PIN, leer el link cuesta horas de computadora potente por cada link: sirve contra
-// quien ve o recibe el link reenviado. No protege contra quien lee todo el chat (link y PIN
-// van al mismo chat, y pasan por WhatsApp), ni contra quien usa este navegador: aquí se
-// guardan el sorteo, los links y los PIN. El PIN va en un segundo mensaje.
+// El PIN va dentro del link, así que quien tiene el link abre el secreto. Solo lo ven la
+// persona que envía y la que recibe. No protege contra quien lee ese chat, ni contra quien
+// usa este navegador: aquí se guardan el sorteo, los links y los PIN.
 // Los links viejos '#v=' (XOR, sin PIN) los sigue abriendo la página; esta app ya no los hace.
 var PIN_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PIN_LEN=6,LINK_VER=1,LINK_ROUNDS=600000;
 function cryptoOk(){return !!(window.isSecureContext&&window.crypto&&crypto.subtle&&crypto.getRandomValues&&window.TextEncoder);}
@@ -377,18 +374,14 @@ function linkBase(){
   return /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)[^\s]*$/i.test(b)?b:'';
 }
 function waTo(p,text){return 'https://wa.me/'+(p.phone||'').replace(/\D/g,'')+'?text='+encodeURIComponent(text);}
-// Mensaje 1: el link. Mensaje 2: solo el PIN (nunca el link).
+// Un solo mensaje: el link trae el PIN y la página lo usa sola.
 function waUrl(i){
-  var p=state.drawPeople[i],link=linkBase()+'#p='+state.links[i].token;
-  return waTo(p,(state.testRun?'🧪 PRUEBA del amigo secreto (no es el sorteo real)':'🎁 Amigo secreto')+'\nHola '+p.name+', abre este link para ver a quién le regalas:\n'+link+'\nEn el próximo mensaje te envío el PIN para abrirlo.');
-}
-function pinUrl(i){
-  var p=state.drawPeople[i];
-  return waTo(p,(state.testRun?'🧪 PRUEBA · ':'')+'🔑 PIN de tu amigo secreto: '+state.links[i].pin+'\nEscríbelo en la página del link.');
+  var p=state.drawPeople[i],link=linkBase()+'#p='+state.links[i].token+'&k='+state.links[i].pin;
+  return waTo(p,(state.testRun?'🧪 PRUEBA del amigo secreto (no es el sorteo real)':'🎁 Amigo secreto')+'\nHola '+p.name+', abre este link para ver a quién le regalas:\n'+link);
 }
 /* ---------- fin link secreto ---------- */
 // Un link que apunta a esta app se abre en la página de Mapagino.
-if(/^#[vp]=[A-Za-z0-9_-]+$/.test(location.hash||''))location.replace(DEFAULT_BASE+location.hash);
+if(/^#[vp]=[A-Za-z0-9_&=-]+$/.test(location.hash||''))location.replace(DEFAULT_BASE+location.hash);
 else{load();render();}
 </script>
 </body>
