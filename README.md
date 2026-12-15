@@ -44,7 +44,7 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
   `demos.mapagino.com` is GitHub Pages from the repo `carrascomorigino.github.io`: copy `ver/` to its `amigo-secreto/ver/`.
 - The page reads the PIN from the link and opens the names by itself. If the PIN is wrong or
   missing (old links), the page asks for it.
-- The names are after `#`, so the server never gets them. The page has no links, no analytics,
+- The names are after `#`, so the server never gets them. The page has only links to mapagino.com (header and footer), no analytics,
   `noindex`, and `robots.txt` disallows it.
 
 ### PIN links
