@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const app = require("../app.js");
+const app = require("../src/core/index.js");
 
 const P = (names, rules = []) => {
   const people = names.map((name) => ({ name, no: [] }));

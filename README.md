@@ -2,14 +2,34 @@
 
 Secret Santa draw for one organizer. No accounts. Email only to save the draw for wish lists (optional).
 
-- `index.html`: the page (Mapagino header and footer). `app.js`: logic and screen. `app.css`: the look.
+- `index.html`: the page (Mapagino header and footer). `src/`: logic and screen (see "Code map"). `app.css`: the look.
 - `shell/`: copy of the Mapagino demo shell (`shell/` in the repo `carrascomorigino.github.io`), plus `logotipo-navidad.png`.
-- Default names and rules are in `defaults()` in `app.js`. Secret mode and test mode start ON.
-- Tests: `node --test tests/app.test.js tests/ver.test.js`.
+- Default names and rules are in `defaults()` in `src/state.js`. Secret mode and test mode start ON.
+- Tests: `node --test tests/app.test.js tests/ver.test.js` (Node 22.12 or newer: the tests `require()` ES modules).
+
+## Code map
+
+The app is plain JavaScript in ES modules (`<script type="module">`). No build step.
+`index.html` loads `src/main.js`. Each file says what it does in its first comment.
+
+| Folder / file | What it holds | DOM? |
+|---|---|---|
+| `src/main.js` | Start: Christmas logo, old-link redirect, first render. | yes |
+| `src/config.js` | Fixed addresses (link page, app, API) and localStorage keys. | no |
+| `src/state.js` | The app state, `defaults()`, `save()`, `load()`. Replace the whole state only with `setState()`. | localStorage |
+| `src/core/` | Pure logic: `draw.js` (draw and why it fails), `phone.js`, `share-link.js` (`#s=`), `people.js`, `xmas.js`. `index.js` collects them for the tests. | no |
+| `src/secret/` | `crypto.js` (PIN and encryption), `links.js` (one link per person, WhatsApp URL). | WebCrypto |
+| `src/api/cloud.js` | Calls to the wish-list API. | fetch |
+| `src/ui/` | Screens and sheets. `render.js` picks the screen. `setup-view.js`, `open-draw-view.js`, `secret-view.js` are the screens. `*-sheet(s).js` are the dialogs. `dom.js` has small helpers. | yes |
+
+Rules:
+- Put new pure logic in `src/core/` and test it in `tests/app.test.js`.
+- Code in `src/core/` never touches `document`, `window` or `localStorage`.
+- Only `src/main.js` starts the app. Other files declare functions and values only.
 
 ## Publish on demos.mapagino.com
 
-Copy `index.html`, `app.js`, `app.css`, `shell/` and `ver/` to `amigo-secreto/` in the repo `carrascomorigino.github.io`.
+Copy `index.html`, all of `src/`, `app.css`, `shell/` and `ver/` to `amigo-secreto/` in the repo `carrascomorigino.github.io`.
 In the copy of `index.html`, keep the `noindex` line and the comment under the `referrer` line.
 The hub page (`index.html` there) has a card for the app under "Otras herramientas".
 
@@ -58,12 +78,12 @@ The PIN is inside the link: `#p=<token>&k=<PIN>`.
 - The PIN has 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0, O, 1, I, L).
 - The app makes the PIN and link of each person once, when you tap "Sortear". It saves them in
   this browser (localStorage). "Reenviar" sends the same link and PIN.
-- Link format: `encPin()` in `app.js` and `decryptSecret()` in `ver/ver.js`.
+- Link format: `encPin()` in `src/secret/crypto.js` and `decryptSecret()` in `ver/ver.js`.
   If you change one, change the other. `tests/ver.test.js` checks (run `node --test tests/ver.test.js`) links made by `encPin()`.
 - Limit: the PIN is in the link, so anyone who has the link opens it. Only the sender and the
   receiver see it. It does not protect against someone who reads that chat or holds the unlocked phone.
   The organizer can also read the PINs in this browser: do not open the saved draw.
-- WebCrypto needs a secure page: `https://`, `localhost` or a local file. On other pages
+- WebCrypto needs a secure page: `https://` or `localhost`. The app uses ES modules, so it does not open from a local file (`file://`): serve the folder. On other pages
   "Sortear" stays blocked in secret mode and a red message says why.
 
 ### Old links
@@ -100,6 +120,6 @@ Its plan and threat model are there too. Live: `https://amigo-api.carrascomori-g
 - The `ver/` page shows "Tu lista de deseos" (3 boxes, 80 letters, no links) and, next to the friend's name,
   the friend's wishes. The page finds them by SHA-256(drawId + name), so the server never learns the pairs.
 - "Ver quién puso su lista" shows how many wishes each person sent, not the text.
-- The API address is in `API_URL` (`app.js`, `ver/ver.js`) and in the CSP `connect-src` of `index.html` and `ver/index.html`.
+- The API address is in `API_URL` (`src/config.js`, `ver/ver.js`) and in the CSP `connect-src` of `index.html` and `ver/index.html`.
 - `normName()` and `hasUrl()` in `ver/ver.js` must match the API. Its tests check this.
 - Accepted risk: other demos on `demos.mapagino.com` share localStorage with this app.
