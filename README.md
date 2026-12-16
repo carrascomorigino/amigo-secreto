@@ -5,7 +5,7 @@ Secret Santa draw for one organizer. No accounts. Email only to save the draw fo
 - `index.html`: the page (Mapagino header and footer). `src/`: logic and screen (see "Code map"). `app.css`: the look.
 - `shell/`: copy of the Mapagino demo shell (`shell/` in the repo `carrascomorigino.github.io`), plus `logotipo-navidad.png`.
 - Default names and rules are in `defaults()` in `src/state.js`. Secret mode and test mode start ON.
-- Tests: `node --test tests/app.test.js tests/ver.test.js`.
+- Tests: `node --test tests/app.test.js tests/ver.test.js` (Node 22.12 or newer: the tests `require()` ES modules).
 
 ## Code map
 
@@ -29,7 +29,7 @@ Rules:
 
 ## Publish on demos.mapagino.com
 
-Copy `index.html`, `src/`, `app.css`, `shell/` and `ver/` to `amigo-secreto/` in the repo `carrascomorigino.github.io`.
+Copy `index.html`, all of `src/`, `app.css`, `shell/` and `ver/` to `amigo-secreto/` in the repo `carrascomorigino.github.io`.
 In the copy of `index.html`, keep the `noindex` line and the comment under the `referrer` line.
 The hub page (`index.html` there) has a card for the app under "Otras herramientas".
 
