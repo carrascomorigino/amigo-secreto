@@ -167,7 +167,7 @@ async function decryptSecret(token, pinText, subtle = globalThis.crypto && globa
 // ---------- Wish lists (API) ----------
 // API: private repo amigo-secreto-api. The API gets SHA-256 of the link token, never the token, the PIN
 // or the names. This page finds the friend's wishes by SHA-256(drawId + "\n" + normName(friend)).
-// Same address in ../app.js and in the CSP connect-src of ../index.html and index.html.
+// Same address in ../src/config.js and in the CSP connect-src of ../index.html and index.html.
 const API_URL = "https://amigo-api.carrascomori-ginoluis.workers.dev";
 const MAX_WISH = 80;
 // Best effort only. Same rule as hasUrl() in worker.js of amigo-secreto-api.
@@ -502,7 +502,7 @@ if (typeof document !== "undefined") {
   });
 }
 
-// Christmas logo from 1 to 25 December (both included), by this device's date. Same rule as isXmas() in ../app.js.
+// Christmas logo from 1 to 25 December (both included), by this device's date. Same rule as isXmas() in ../src/core/xmas.js.
 if (typeof document !== "undefined") {
   const now = new Date();
   if (now.getMonth() === 11 && now.getDate() <= 25) {
