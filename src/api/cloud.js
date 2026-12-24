@@ -14,7 +14,8 @@ function api(path,body,key){
     return r.json().catch(function(){return {};}).then(function(j){j.status=r.status;return j;});
   },function(){return {status:0,error:'network'};});
 }
-var API_ERR={network:'No hay conexión con el servidor. Intenta otra vez.',slow_down:'Demasiados intentos. Espera un rato.',locked:'Demasiados códigos equivocados. Espera 24 horas.',
+var API_ERR={network:'No hay conexión con el servidor. Intenta otra vez.',slow_down:'Demasiados intentos. Espera un rato.',
+  app_limit:'La app llegó a su límite de uso. Intenta más tarde.',server:'El servidor no responde bien. Intenta más tarde.',locked:'Demasiados códigos equivocados. Espera 24 horas.',
   bad_code:'El código no es correcto.',code:'El código tiene 6 números.',same_name:'Hay dos personas con el mismo nombre. Cambia uno y sortea de nuevo.',
   link_taken:'Estos links ya están guardados con otro correo.',expired:'El servidor ya no guarda sorteos de esta temporada.',email:'Revisa el correo.'};
 function apiMsg(r){return API_ERR[r.error]||'Algo falló ('+(r.error||r.status)+'). Intenta otra vez.';}

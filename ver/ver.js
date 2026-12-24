@@ -330,7 +330,9 @@ if (typeof document !== "undefined") {
       if (r.status === 404) return;
       friendTitle.textContent = "Deseos de " + secret.receiver;
       if (r.status !== 200) {
-        friendEmpty.textContent = "No se pudo cargar la lista de deseos. Recarga la página en un rato.";
+        friendEmpty.textContent = r.error === "app_limit"
+          ? "La app llegó a su límite de uso. Vuelve más tarde para ver la lista de deseos y enviar la tuya."
+          : "No se pudo cargar la lista de deseos. Recarga la página en un rato para verla y enviar la tuya.";
       } else {
         (Array.isArray(r.me) ? r.me : []).slice(0, 3).forEach((w, i) => {
           wishInputs[i].value = String(w || "");
@@ -367,6 +369,8 @@ if (typeof document !== "undefined") {
       }
       friendCard.hidden = card.dataset.step !== "shown";
       friendHint.hidden = hasList === null || card.dataset.step !== "done";
+      // Not loaded: no form. Its empty boxes would replace the list that the person already sent.
+      if (r.status !== 200) return;
       mine.hidden = false;
       wishInputs.forEach((input, i) => {
         const update = () => {
@@ -409,6 +413,7 @@ if (typeof document !== "undefined") {
         if (res.ok) mineMsg.textContent = "✓ Lista enviada. Puedes cambiarla cuando quieras.";
         else if (res.error === "url") mineMsg.textContent = NO_LINKS;
         else if (res.error === "slow_down") mineMsg.textContent = "Demasiados envíos. Espera un rato.";
+        else if (res.error === "app_limit") mineMsg.textContent = "La app llegó a su límite de uso. Intenta más tarde.";
         else if (res.error === "expired") mineMsg.textContent = "Las listas de esta temporada ya cerraron.";
         else mineMsg.textContent = "No se pudo enviar. Revisa tu conexión e intenta otra vez.";
       });

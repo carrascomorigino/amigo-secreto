@@ -121,5 +121,7 @@ Its plan and threat model are there too. Live: `https://amigo-api.carrascomori-g
   the friend's wishes. The page finds them by SHA-256(drawId + name), so the server never learns the pairs.
 - "Ver quién puso su lista" shows how many wishes each person sent, not the text.
 - The API address is in `API_URL` (`src/config.js`, `ver/ver.js`) and in the CSP `connect-src` of `index.html` and `ver/index.html`.
+- When the API answers `app_limit` (daily or storage limit), both pages say that the app reached its limit. The secret still opens.
+- If the wishes do not load, `ver/` hides the "Tu lista de deseos" form, so empty boxes cannot replace a saved list.
 - `normName()` and `hasUrl()` in `ver/ver.js` must match the API. Its tests check this.
 - Accepted risk: other demos on `demos.mapagino.com` share localStorage with this app.
